@@ -132,10 +132,11 @@ function Publish-SelfContained([string]$rid, [string]$dest, [bool]$readyToRun) {
         "-o", $dest, "--nologo"
     )
     if ($readyToRun) {
+        # Native AOT for Windows. ReadyToRun composite mapped a 75 MiB image and about
+        # 200 assemblies before the window existed. The csproj sets PublishAot for win-x64.
         $publishArgs += @(
-            "-p:PublishSingleFile=false",
-            "-p:PublishReadyToRun=true",
-            "-p:PublishReadyToRunComposite=true"
+            "-p:PublishAot=true",
+            "-p:BuiltInComInteropSupport=false"
         )
     }
     else {
@@ -174,7 +175,7 @@ function Assert-Msi([string]$path, [string]$version) {
         if ($fileName -match '\|(.+)$') { $fileName = $Matches[1] }
         $names[$fileName] = $true
     }
-    foreach ($need in @("TextPlus2.exe", "TextPlus2.r2r.dll", "libSkiaSharp.dll", "TextPlus2.toml")) {
+    foreach ($need in @("TextPlus2.exe", "libSkiaSharp.dll", "libHarfBuzzSharp.dll", "libonigwrap.dll", "av_libglesv2.dll", "TextPlus2.toml")) {
         if (-not $names.ContainsKey($need)) { throw "MSI is missing $need." }
     }
 }

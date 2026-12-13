@@ -1,4 +1,0 @@
-Support for markdown links.
-Improved arrow key text navigation.
-Choose install location (or else default) in installer.
-Update Graphical Style.

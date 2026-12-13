@@ -16,6 +16,14 @@
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
+  <!-- win-x64 publish is Native AOT. A cold ReadyToRun folder spent seconds opening a few hundred assemblies. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishAot)' == 'true'">
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+  </PropertyGroup>
+
   <ItemGroup>
     <AvaloniaResource Include="Assets\Fonts\JetBrainsMono-Medium.ttf" />
     <AvaloniaResource Include="Assets\Fonts\CascadiaMono-Regular.ttf" />
@@ -33,7 +41,6 @@
     <PackageReference Include="Avalonia.AvaloniaEdit" Version="11.4.1" />
     <PackageReference Include="AvaloniaEdit.TextMate" Version="11.4.1" />
     <PackageReference Include="TextMateSharp.Grammars" Version="2.0.2" />
-    <PackageReference Include="Tomlyn" Version="2.10.1" />
     <ProjectReference Include="..\chiselui-avalonia\src\ChiselUI.Avalonia\ChiselUI.Avalonia.csproj" />
   </ItemGroup>
 </Project>

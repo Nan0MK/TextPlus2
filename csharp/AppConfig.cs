@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Tomlyn;
-using Tomlyn.Model;
 
 namespace TextPlus2;
 
@@ -55,18 +53,8 @@ sealed class AppConfig
         try
         {
             var text = File.ReadAllText(path);
-            if (!TomlSerializer.TryDeserialize(text, out TomlTable? table) || table == null)
-            {
+            if (!TryApply(config, text))
                 config.Warning = "Could not read TextPlus2.toml";
-                return;
-            }
-
-            config.Theme = ThemeOf(Value(table, "theme"));
-            config.Zoom = ZoomOf(Value(table, "zoom"));
-            config.FileTree = BoolOf(Value(table, "file_tree"), true);
-            config.FollowOpenFile = BoolOf(Value(table, "follow_open_file"), false);
-            config.WordWrap = BoolOf(Value(table, "word_wrap"), false);
-            config.Font = FontOf(Value(table, "font"));
         }
         catch (Exception)
         {
@@ -126,25 +114,86 @@ sealed class AppConfig
             "font = \"" + Font + "\"\n";
     }
 
-    private static object? Value(TomlTable table, string key)
+    // The file this app writes is a flat list of keys. A reader that stays inside that
+    // shape does not need a reflection-based parser, which Native AOT would strip.
+    private static bool TryApply(AppConfig config, string text)
     {
-        if (table.TryGetValue(key, out var direct))
-            return direct;
-
-        foreach (var pair in table)
+        var sawKey = false;
+        var lines = text.Split('\n');
+        foreach (var raw in lines)
         {
-            if (string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase))
-                return pair.Value;
+            var line = StripComment(raw).Trim();
+            if (line.Length == 0)
+                continue;
+            var eq = line.IndexOf('=');
+            if (eq <= 0)
+                continue;
+            var key = line[..eq].Trim().ToLowerInvariant();
+            var value = line[(eq + 1)..].Trim();
+            if (key.Length == 0 || value.Length == 0)
+                continue;
+            sawKey = true;
+            switch (key)
+            {
+                case "theme":
+                    config.Theme = ThemeOf(Unquote(value));
+                    break;
+                case "zoom":
+                    config.Zoom = ZoomOf(Unquote(value));
+                    break;
+                case "file_tree":
+                    config.FileTree = BoolOf(value, true);
+                    break;
+                case "follow_open_file":
+                    config.FollowOpenFile = BoolOf(value, false);
+                    break;
+                case "word_wrap":
+                    config.WordWrap = BoolOf(value, false);
+                    break;
+                case "font":
+                    config.Font = FontOf(Unquote(value));
+                    break;
+            }
         }
 
-        return null;
+        return sawKey || text.Trim().Length == 0;
     }
 
-    private static string ThemeOf(object? value)
+    private static string StripComment(string line)
     {
-        if (value is not string text)
-            return "system";
+        var quote = '\0';
+        for (var i = 0; i < line.Length; i++)
+        {
+            var c = line[i];
+            if (quote != '\0')
+            {
+                if (c == quote)
+                    quote = '\0';
+                continue;
+            }
 
+            if (c is '"' or '\'')
+            {
+                quote = c;
+                continue;
+            }
+
+            if (c == '#')
+                return line[..i];
+        }
+
+        return line;
+    }
+
+    private static string Unquote(string value)
+    {
+        if (value.Length >= 2 && value[0] is '"' or '\'' && value[^1] == value[0])
+            return value[1..^1];
+        return value;
+    }
+
+    private static string ThemeOf(string text)
+    {
         return text.Trim().ToLowerInvariant() switch
         {
             "light" => "light",
@@ -154,31 +203,27 @@ sealed class AppConfig
         };
     }
 
-    private static int ZoomOf(object? value)
+    private static int ZoomOf(string text)
     {
-        double? zoom = value switch
-        {
-            byte or sbyte or short or ushort or int or uint or long or ulong => Convert.ToDouble(value, CultureInfo.InvariantCulture),
-            float amount => amount,
-            double amount => amount,
-            string text when double.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) => parsed,
-            _ => null,
-        };
-        if (zoom == null)
+        if (!double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var zoom))
             return 100;
 
-        var snapped = (int)Math.Round(zoom.Value / 10.0, MidpointRounding.AwayFromZero) * 10;
+        var snapped = (int)Math.Round(zoom / 10.0, MidpointRounding.AwayFromZero) * 10;
         return Math.Clamp(snapped, 50, 300);
     }
 
-    private static bool BoolOf(object? value, bool fallback) =>
-        value is bool bit ? bit : fallback;
-
-    private static string FontOf(object? value)
+    private static bool BoolOf(string value, bool fallback)
     {
-        if (value is not string text)
-            return "jetbrains";
+        var text = Unquote(value).Trim();
+        if (text.Equals("true", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (text.Equals("false", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return fallback;
+    }
 
+    private static string FontOf(string text)
+    {
         return text.Trim().ToLowerInvariant() switch
         {
             "jetbrains" => "jetbrains",

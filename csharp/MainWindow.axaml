@@ -38,7 +38,7 @@
       <Setter Property="Background" Value="{DynamicResource ChAccentBrush}"/>
     </Style>
     <!-- A directory keeps one unrealized child so the twisty stays. That row is not a file. -->
-    <Style Selector="TreeView#Files TreeViewItem">
+    <Style Selector="TreeView#Files TreeViewItem" x:DataType="local:FileTreeNode" x:CompileBindings="True">
       <Setter Property="IsVisible" Value="{Binding !IsPlaceholder}"/>
       <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
     </Style>
@@ -146,7 +146,7 @@
           </Border>
           <TreeView Name="Files" Background="Transparent" AutomationProperties.Name="File tree">
             <TreeView.DataTemplates>
-              <TreeDataTemplate DataType="local:FileTreeNode" ItemsSource="{Binding Children}">
+              <TreeDataTemplate DataType="local:FileTreeNode" x:DataType="local:FileTreeNode" x:CompileBindings="True" ItemsSource="{Binding Children}">
                 <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding FullPath}"
                            HorizontalAlignment="Stretch" VerticalAlignment="Center"
                            TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"

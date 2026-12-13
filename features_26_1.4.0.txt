@@ -1,0 +1,2 @@
+Markdown files should not add spaces between every line.
+The existing spaces and formatting should be left as is.
