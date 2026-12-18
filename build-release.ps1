@@ -89,6 +89,21 @@ function Get-ReleaseNotes([string]$informational) {
 - Minimize, maximize, and close are yellow, green, and red. Menus, context menus, and flyouts have a drop shadow.
 "@
         }
+        "26_1.3.1" {
+            return @"
+# TextPlus2 26_1.3.1
+
+- TextPlus2 opens faster on Windows.
+"@
+        }
+        "26_1.3.2" {
+            return @"
+# TextPlus2 26_1.3.2
+
+- TextPlus2 opens faster on Windows.
+- New application icon.
+"@
+        }
         default { throw "Add release notes for $informational before building. Notes list only the features that version adds." }
     }
 }
